@@ -383,6 +383,7 @@
                 this.foundDifferences = [];
                 this.hintsUsed = 0;
                 this.maxHints = 3;
+                this.sceneElements = [];
                 
                 this.init();
             }
@@ -425,6 +426,7 @@
                 this.differences = [];
                 this.foundDifferences = [];
                 this.hintsUsed = 0;
+                this.sceneElements = [];
                 this.foundCountEl.textContent = '0';
                 this.totalCountEl.textContent = this.difficulty;
                 
@@ -442,23 +444,13 @@
                 const width = this.canvas1.width;
                 const height = this.canvas1.height;
                 
-                // 生成基础背景色
-                const bgColor = this.getRandomColor();
-                
                 // 清空画布
-                this.ctx1.fillStyle = bgColor;
-                this.ctx1.fillRect(0, 0, width, height);
-                this.ctx2.fillStyle = bgColor;
-                this.ctx2.fillRect(0, 0, width, height);
+                this.ctx1.clearRect(0, 0, width, height);
+                this.ctx2.clearRect(0, 0, width, height);
                 
-                // 生成随机图形元素
-                const elements = this.generateRandomElements(width, height);
-                
-                // 在两张图片上绘制相同的元素
-                elements.forEach(element => {
-                    this.drawElement(this.ctx1, element);
-                    this.drawElement(this.ctx2, element);
-                });
+                // 绘制基础场景
+                this.drawScene(this.ctx1, width, height);
+                this.drawScene(this.ctx2, width, height);
                 
                 // 生成差异位置（避免重叠）
                 this.generateDifferences(width, height);
@@ -467,62 +459,340 @@
                 this.applyDifferences();
             }
             
-            generateRandomElements(width, height) {
-                const elements = [];
-                const numElements = 15;
+            drawScene(ctx, width, height) {
+                // 绘制天空背景
+                const skyGradient = ctx.createLinearGradient(0, 0, 0, height * 0.6);
+                skyGradient.addColorStop(0, '#87CEEB');
+                skyGradient.addColorStop(1, '#E0F7FA');
+                ctx.fillStyle = skyGradient;
+                ctx.fillRect(0, 0, width, height * 0.6);
                 
-                for (let i = 0; i < numElements; i++) {
-                    const elementType = Math.random() > 0.5 ? 'circle' : 'rectangle';
-                    const x = Math.random() * (width - 100) + 50;
-                    const y = Math.random() * (height - 100) + 50;
-                    const size = Math.random() * 40 + 20;
-                    const color = this.getRandomColor();
-                    
-                    elements.push({
-                        type: elementType,
-                        x: x,
-                        y: y,
-                        size: size,
-                        color: color
-                    });
-                }
+                // 绘制草地
+                const grassGradient = ctx.createLinearGradient(0, height * 0.6, 0, height);
+                grassGradient.addColorStop(0, '#90EE90');
+                grassGradient.addColorStop(1, '#228B22');
+                ctx.fillStyle = grassGradient;
+                ctx.fillRect(0, height * 0.6, width, height * 0.4);
                 
-                return elements;
+                // 绘制太阳
+                this.drawSun(ctx, 350, 50);
+                
+                // 绘制云朵
+                this.drawCloud(ctx, 100, 60);
+                this.drawCloud(ctx, 280, 40);
+                this.sceneElements.push(
+                    { type: 'cloud', x: 100, y: 60 },
+                    { type: 'cloud', x: 280, y: 40 }
+                );
+                
+                // 绘制树木
+                const treePositions = [
+                    { x: 50, y: height * 0.6 },
+                    { x: 350, y: height * 0.6 }
+                ];
+                treePositions.forEach(pos => {
+                    this.drawTree(ctx, pos.x, pos.y);
+                    this.sceneElements.push({ type: 'tree', x: pos.x, y: pos.y });
+                });
+                
+                // 绘制花朵
+                const flowerPositions = [
+                    { x: 120, y: height * 0.75, color: '#FF69B4' },
+                    { x: 180, y: height * 0.8, color: '#FFD700' },
+                    { x: 250, y: height * 0.72, color: '#FF6347' },
+                    { x: 320, y: height * 0.78, color: '#9370DB' }
+                ];
+                flowerPositions.forEach(flower => {
+                    this.drawFlower(ctx, flower.x, flower.y, flower.color);
+                    this.sceneElements.push({ type: 'flower', x: flower.x, y: flower.y, color: flower.color });
+                });
+                
+                // 绘制小房子
+                this.drawHouse(ctx, 200, height * 0.45);
+                this.sceneElements.push({ type: 'house', x: 200, y: height * 0.45 });
+                
+                // 绘制小鸟
+                this.drawBird(ctx, 150, 80);
+                this.drawBird(ctx, 300, 100);
+                this.sceneElements.push(
+                    { type: 'bird', x: 150, y: 80 },
+                    { type: 'bird', x: 300, y: 100 }
+                );
+                
+                // 绘制蝴蝶
+                this.drawButterfly(ctx, 220, height * 0.65, '#FF69B4');
+                this.sceneElements.push({ type: 'butterfly', x: 220, y: height * 0.65, color: '#FF69B4' });
+                
+                // 绘制小路
+                this.drawPath(ctx, width / 2, height * 0.6, width / 2, height);
             }
             
-            drawElement(ctx, element) {
-                ctx.fillStyle = element.color;
-                
-                if (element.type === 'circle') {
+            drawSun(ctx, x, y) {
+                // 太阳光芒
+                ctx.strokeStyle = '#FFD700';
+                ctx.lineWidth = 3;
+                for (let i = 0; i < 12; i++) {
+                    const angle = (i * 30) * Math.PI / 180;
+                    const startX = x + Math.cos(angle) * 30;
+                    const startY = y + Math.sin(angle) * 30;
+                    const endX = x + Math.cos(angle) * 45;
+                    const endY = y + Math.sin(angle) * 45;
                     ctx.beginPath();
-                    ctx.arc(element.x, element.y, element.size, 0, Math.PI * 2);
+                    ctx.moveTo(startX, startY);
+                    ctx.lineTo(endX, endY);
+                    ctx.stroke();
+                }
+                
+                // 太阳本体
+                ctx.fillStyle = '#FFD700';
+                ctx.beginPath();
+                ctx.arc(x, y, 25, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 太阳笑脸
+                ctx.fillStyle = '#FFA500';
+                ctx.beginPath();
+                ctx.arc(x - 8, y - 5, 3, 0, Math.PI * 2);
+                ctx.arc(x + 8, y - 5, 3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.strokeStyle = '#FFA500';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(x, y, 12, 0.2 * Math.PI, 0.8 * Math.PI);
+                ctx.stroke();
+            }
+            
+            drawCloud(ctx, x, y) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                ctx.beginPath();
+                ctx.arc(x, y, 20, 0, Math.PI * 2);
+                ctx.arc(x + 25, y - 10, 25, 0, Math.PI * 2);
+                ctx.arc(x + 50, y, 20, 0, Math.PI * 2);
+                ctx.arc(x + 25, y + 5, 18, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            drawTree(ctx, x, y) {
+                // 树干
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(x - 8, y - 40, 16, 40);
+                
+                // 树冠
+                ctx.fillStyle = '#228B22';
+                ctx.beginPath();
+                ctx.moveTo(x, y - 100);
+                ctx.lineTo(x - 35, y - 40);
+                ctx.lineTo(x + 35, y - 40);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.fillStyle = '#32CD32';
+                ctx.beginPath();
+                ctx.moveTo(x, y - 80);
+                ctx.lineTo(x - 28, y - 30);
+                ctx.lineTo(x + 28, y - 30);
+                ctx.closePath();
+                ctx.fill();
+            }
+            
+            drawFlower(ctx, x, y, color) {
+                // 茎
+                ctx.strokeStyle = '#228B22';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x, y + 25);
+                ctx.stroke();
+                
+                // 叶子
+                ctx.fillStyle = '#32CD32';
+                ctx.beginPath();
+                ctx.ellipse(x + 8, y + 15, 8, 4, 0.5, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 花瓣
+                ctx.fillStyle = color;
+                for (let i = 0; i < 5; i++) {
+                    const angle = (i * 72 - 90) * Math.PI / 180;
+                    const petalX = x + Math.cos(angle) * 8;
+                    const petalY = y + Math.sin(angle) * 8;
+                    ctx.beginPath();
+                    ctx.arc(petalX, petalY, 6, 0, Math.PI * 2);
                     ctx.fill();
-                } else if (element.type === 'rectangle') {
-                    ctx.fillRect(
-                        element.x - element.size,
-                        element.y - element.size,
-                        element.size * 2,
-                        element.size * 2
-                    );
+                }
+                
+                // 花心
+                ctx.fillStyle = '#FFD700';
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            drawHouse(ctx, x, y) {
+                // 房子主体
+                ctx.fillStyle = '#DEB887';
+                ctx.fillRect(x - 40, y, 80, 60);
+                
+                // 屋顶
+                ctx.fillStyle = '#8B4513';
+                ctx.beginPath();
+                ctx.moveTo(x, y - 35);
+                ctx.lineTo(x - 50, y);
+                ctx.lineTo(x + 50, y);
+                ctx.closePath();
+                ctx.fill();
+                
+                // 门
+                ctx.fillStyle = '#8B4513';
+                ctx.fillRect(x - 12, y + 25, 24, 35);
+                
+                // 门把手
+                ctx.fillStyle = '#FFD700';
+                ctx.beginPath();
+                ctx.arc(x + 8, y + 42, 3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 窗户
+                ctx.fillStyle = '#87CEEB';
+                ctx.fillRect(x + 15, y + 10, 20, 20);
+                ctx.fillRect(x - 35, y + 10, 20, 20);
+                
+                // 窗户格子
+                ctx.strokeStyle = '#8B4513';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(x + 25, y + 10);
+                ctx.lineTo(x + 25, y + 30);
+                ctx.moveTo(x + 15, y + 20);
+                ctx.lineTo(x + 35, y + 20);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(x - 25, y + 10);
+                ctx.lineTo(x - 25, y + 30);
+                ctx.moveTo(x - 35, y + 20);
+                ctx.lineTo(x - 15, y + 20);
+                ctx.stroke();
+                
+                // 烟囱
+                ctx.fillStyle = '#A52A2A';
+                ctx.fillRect(x + 20, y - 55, 15, 25);
+                
+                // 烟
+                ctx.fillStyle = 'rgba(200, 200, 200, 0.6)';
+                ctx.beginPath();
+                ctx.arc(x + 27, y - 65, 5, 0, Math.PI * 2);
+                ctx.arc(x + 32, y - 72, 4, 0, Math.PI * 2);
+                ctx.arc(x + 25, y - 78, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            drawBird(ctx, x, y) {
+                ctx.fillStyle = '#333';
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.quadraticCurveTo(x - 10, y - 8, x - 15, y);
+                ctx.quadraticCurveTo(x - 10, y + 2, x, y);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.quadraticCurveTo(x + 10, y - 8, x + 15, y);
+                ctx.quadraticCurveTo(x + 10, y + 2, x, y);
+                ctx.fill();
+            }
+            
+            drawButterfly(ctx, x, y, color) {
+                // 翅膀
+                ctx.fillStyle = color;
+                ctx.globalAlpha = 0.8;
+                
+                // 左上翅膀
+                ctx.beginPath();
+                ctx.ellipse(x - 10, y - 8, 12, 8, -0.3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 左下翅膀
+                ctx.beginPath();
+                ctx.ellipse(x - 8, y + 8, 8, 6, 0.3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 右上翅膀
+                ctx.beginPath();
+                ctx.ellipse(x + 10, y - 8, 12, 8, 0.3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 右下翅膀
+                ctx.beginPath();
+                ctx.ellipse(x + 8, y + 8, 8, 6, -0.3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.globalAlpha = 1;
+                
+                // 身体
+                ctx.fillStyle = '#333';
+                ctx.beginPath();
+                ctx.ellipse(x, y, 2, 10, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 触角
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(x - 1, y - 8);
+                ctx.quadraticCurveTo(x - 5, y - 15, x - 3, y - 18);
+                ctx.moveTo(x + 1, y - 8);
+                ctx.quadraticCurveTo(x + 5, y - 15, x + 3, y - 18);
+                ctx.stroke();
+            }
+            
+            drawPath(ctx, startX, startY, endX, endY) {
+                ctx.fillStyle = '#D2B48C';
+                ctx.beginPath();
+                ctx.moveTo(startX - 15, startY);
+                ctx.lineTo(startX + 15, startY);
+                ctx.lineTo(endX + 25, endY);
+                ctx.lineTo(endX - 25, endY);
+                ctx.closePath();
+                ctx.fill();
+                
+                // 路边的石头
+                ctx.fillStyle = '#A9A9A9';
+                for (let i = 0; i < 5; i++) {
+                    const stoneY = startY + (endY - startY) * (i + 1) / 6;
+                    const stoneX = startX + (Math.random() - 0.5) * 30;
+                    ctx.beginPath();
+                    ctx.ellipse(stoneX, stoneY, 4 + Math.random() * 3, 3 + Math.random() * 2, 0, 0, Math.PI * 2);
+                    ctx.fill();
                 }
             }
             
             generateDifferences(width, height) {
-                const minDistance = 60; // 差异之间的最小距离
+                const minDistance = 60;
                 this.differences = [];
+                
+                // 定义可能的差异类型
+                const diffTypes = [
+                    'color_change',
+                    'add_element',
+                    'remove_element',
+                    'move_element',
+                    'size_change',
+                    'add_detail'
+                ];
                 
                 for (let i = 0; i < this.difficulty; i++) {
                     let x, y;
                     let attempts = 0;
                     
-                    // 尝试找到不重叠的位置
                     do {
                         x = Math.random() * (width - 80) + 40;
                         y = Math.random() * (height - 80) + 40;
                         attempts++;
                     } while (this.isOverlapping(x, y, minDistance) && attempts < 100);
                     
-                    const diffType = Math.floor(Math.random() * 4);
+                    const diffType = diffTypes[Math.floor(Math.random() * diffTypes.length)];
                     
                     this.differences.push({
                         x: x,
@@ -548,51 +818,205 @@
             
             applyDifferences() {
                 this.differences.forEach((diff, index) => {
-                    const size = 25 + Math.random() * 15;
+                    const size = 20 + Math.random() * 15;
                     
                     switch (diff.type) {
-                        case 0: // 颜色变化
-                            this.ctx2.fillStyle = this.getRandomColor();
-                            this.ctx2.beginPath();
-                            this.ctx2.arc(diff.x, diff.y, size, 0, Math.PI * 2);
-                            this.ctx2.fill();
+                        case 'color_change':
+                            this.applyColorChange(diff.x, diff.y, size);
                             break;
                             
-                        case 1: // 添加形状
-                            this.ctx2.fillStyle = this.getRandomColor();
-                            this.ctx2.fillRect(
-                                diff.x - size/2,
-                                diff.y - size/2,
-                                size,
-                                size
-                            );
+                        case 'add_element':
+                            this.applyAddElement(diff.x, diff.y);
                             break;
                             
-                        case 2: // 移除形状（用背景色覆盖）
-                            this.ctx2.fillStyle = this.ctx2.fillStyle;
-                            this.ctx2.beginPath();
-                            this.ctx2.arc(diff.x, diff.y, size, 0, Math.PI * 2);
-                            this.ctx2.fill();
+                        case 'remove_element':
+                            this.applyRemoveElement(diff.x, diff.y, size);
                             break;
                             
-                        case 3: // 大小变化
-                            this.ctx2.fillStyle = this.getRandomColor();
-                            this.ctx2.beginPath();
-                            this.ctx2.arc(diff.x, diff.y, size * 0.6, 0, Math.PI * 2);
-                            this.ctx2.fill();
+                        case 'move_element':
+                            this.applyMoveElement(diff.x, diff.y, size);
+                            break;
+                            
+                        case 'size_change':
+                            this.applySizeChange(diff.x, diff.y, size);
+                            break;
+                            
+                        case 'add_detail':
+                            this.applyAddDetail(diff.x, diff.y);
                             break;
                     }
                 });
             }
             
-            getRandomColor() {
-                const colors = [
-                    '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', 
-                    '#FFEAA7', '#DDA0DD', '#98D8C8', '#F7DC6F',
-                    '#BB8FCE', '#85C1E9', '#F8B739', '#ED4C67',
-                    '#00D2D3', '#A29BFE', '#FD79A8', '#00B894'
-                ];
-                return colors[Math.floor(Math.random() * colors.length)];
+            applyColorChange(x, y, size) {
+                // 在第二张图片上改变某个区域的颜色
+                const colors = ['#FF69B4', '#9370DB', '#20B2AA', '#FF6347', '#FFD700'];
+                const newColor = colors[Math.floor(Math.random() * colors.length)];
+                
+                this.ctx2.fillStyle = newColor;
+                this.ctx2.beginPath();
+                this.ctx2.arc(x, y, size, 0, Math.PI * 2);
+                this.ctx2.fill();
+            }
+            
+            applyAddElement(x, y) {
+                // 在第二张图片上添加一个额外的元素
+                const elements = ['flower', 'butterfly', 'bird', 'cloud'];
+                const elementType = elements[Math.floor(Math.random() * elements.length)];
+                
+                switch (elementType) {
+                    case 'flower':
+                        const flowerColors = ['#FF69B4', '#FFD700', '#FF6347', '#9370DB'];
+                        this.drawFlower(this.ctx2, x, y, flowerColors[Math.floor(Math.random() * flowerColors.length)]);
+                        break;
+                        
+                    case 'butterfly':
+                        const butterflyColors = ['#FF69B4', '#9370DB', '#20B2AA', '#FF6347'];
+                        this.drawButterfly(this.ctx2, x, y, butterflyColors[Math.floor(Math.random() * butterflyColors.length)]);
+                        break;
+                        
+                    case 'bird':
+                        this.drawBird(this.ctx2, x, y);
+                        break;
+                        
+                    case 'cloud':
+                        this.drawCloud(this.ctx2, x, y);
+                        break;
+                }
+            }
+            
+            applyRemoveElement(x, y, size) {
+                // 在第二张图片上"移除"一个元素（用背景色覆盖）
+                // 我们需要检测这个位置大概是什么背景
+                if (y < this.canvas1.height * 0.6) {
+                    // 天空区域
+                    this.ctx2.fillStyle = '#E0F7FA';
+                } else {
+                    // 草地区域
+                    this.ctx2.fillStyle = '#90EE90';
+                }
+                
+                this.ctx2.beginPath();
+                this.ctx2.arc(x, y, size, 0, Math.PI * 2);
+                this.ctx2.fill();
+            }
+            
+            applyMoveElement(x, y, size) {
+                // 在第二张图片上移动一个元素的位置
+                // 先在原始位置覆盖，然后在新位置绘制
+                if (y < this.canvas1.height * 0.6) {
+                    this.ctx2.fillStyle = '#E0F7FA';
+                } else {
+                    this.ctx2.fillStyle = '#90EE90';
+                }
+                
+                this.ctx2.beginPath();
+                this.ctx2.arc(x, y, size, 0, Math.PI * 2);
+                this.ctx2.fill();
+                
+                // 在偏移位置绘制一个新元素
+                const offsetX = 30 + Math.random() * 20;
+                const offsetY = 20 + Math.random() * 15;
+                
+                const flowerColors = ['#FF69B4', '#FFD700', '#FF6347', '#9370DB'];
+                this.drawFlower(this.ctx2, x + offsetX, y + offsetY, flowerColors[Math.floor(Math.random() * flowerColors.length)]);
+                
+                // 更新差异位置到新位置
+                this.differences.find(d => d.x === x && d.y === y).x = x + offsetX;
+                this.differences.find(d => d.x === x + offsetX).y = y + offsetY;
+            }
+            
+            applySizeChange(x, y, size) {
+                // 在第二张图片上改变元素大小
+                // 先覆盖原始大小，然后绘制不同大小的元素
+                if (y < this.canvas1.height * 0.6) {
+                    this.ctx2.fillStyle = '#E0F7FA';
+                } else {
+                    this.ctx2.fillStyle = '#90EE90';
+                }
+                
+                this.ctx2.beginPath();
+                this.ctx2.arc(x, y, size, 0, Math.PI * 2);
+                this.ctx2.fill();
+                
+                // 绘制不同大小的元素
+                const newSize = size * (Math.random() > 0.5 ? 0.5 : 1.5);
+                const colors = ['#FF69B4', '#9370DB', '#20B2AA', '#FF6347'];
+                
+                this.ctx2.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+                this.ctx2.beginPath();
+                this.ctx2.arc(x, y, newSize, 0, Math.PI * 2);
+                this.ctx2.fill();
+            }
+            
+            applyAddDetail(x, y) {
+                // 在第二张图片上添加细节
+                const details = ['star', 'heart', 'circle', 'triangle'];
+                const detailType = details[Math.floor(Math.random() * details.length)];
+                const colors = ['#FF69B4', '#FFD700', '#FF6347', '#9370DB'];
+                
+                this.ctx2.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+                
+                switch (detailType) {
+                    case 'star':
+                        this.drawStar(this.ctx2, x, y, 5, 10, 5);
+                        break;
+                        
+                    case 'heart':
+                        this.drawHeart(this.ctx2, x, y, 10);
+                        break;
+                        
+                    case 'circle':
+                        this.ctx2.beginPath();
+                        this.ctx2.arc(x, y, 8, 0, Math.PI * 2);
+                        this.ctx2.fill();
+                        break;
+                        
+                    case 'triangle':
+                        this.ctx2.beginPath();
+                        this.ctx2.moveTo(x, y - 10);
+                        this.ctx2.lineTo(x - 8, y + 8);
+                        this.ctx2.lineTo(x + 8, y + 8);
+                        this.ctx2.closePath();
+                        this.ctx2.fill();
+                        break;
+                }
+            }
+            
+            drawStar(ctx, cx, cy, spikes, outerRadius, innerRadius) {
+                let rot = Math.PI / 2 * 3;
+                let x = cx;
+                let y = cy;
+                const step = Math.PI / spikes;
+                
+                ctx.beginPath();
+                ctx.moveTo(cx, cy - outerRadius);
+                
+                for (let i = 0; i < spikes; i++) {
+                    x = cx + Math.cos(rot) * outerRadius;
+                    y = cy + Math.sin(rot) * outerRadius;
+                    ctx.lineTo(x, y);
+                    rot += step;
+                    
+                    x = cx + Math.cos(rot) * innerRadius;
+                    y = cy + Math.sin(rot) * innerRadius;
+                    ctx.lineTo(x, y);
+                    rot += step;
+                }
+                
+                ctx.lineTo(cx, cy - outerRadius);
+                ctx.closePath();
+                ctx.fill();
+            }
+            
+            drawHeart(ctx, x, y, size) {
+                ctx.beginPath();
+                ctx.moveTo(x, y + size / 4);
+                ctx.bezierCurveTo(x, y - size / 2, x - size, y - size / 2, x - size, y + size / 4);
+                ctx.bezierCurveTo(x - size, y + size, x, y + size * 1.2, x, y + size * 1.2);
+                ctx.bezierCurveTo(x, y + size * 1.2, x + size, y + size, x + size, y + size / 4);
+                ctx.bezierCurveTo(x + size, y - size / 2, x, y - size / 2, x, y + size / 4);
+                ctx.fill();
             }
             
             handleImageClick(event, imageIndex) {
@@ -605,7 +1029,6 @@
                 
                 let found = false;
                 
-                // 检查是否点击到差异
                 for (let i = 0; i < this.differences.length; i++) {
                     const diff = this.differences[i];
                     if (diff.found) continue;
@@ -614,15 +1037,13 @@
                         Math.pow(clickX - diff.x, 2) + Math.pow(clickY - diff.y, 2)
                     );
                     
-                    // 点击范围半径为30像素
-                    if (distance < 30) {
+                    if (distance < 35) {
                         this.markDifference(i);
                         found = true;
                         break;
                     }
                 }
                 
-                // 如果没找到，显示错误动画
                 if (!found) {
                     const imageWrapper = imageIndex === 1 ? this.image1 : this.image2;
                     imageWrapper.classList.add('wrong-click');
@@ -637,14 +1058,11 @@
                 diff.found = true;
                 this.foundDifferences.push(index);
                 
-                // 更新计数器
                 this.foundCountEl.textContent = this.foundDifferences.length;
                 
-                // 在两张图片上都显示标记
                 this.addMarker(this.image1, diff.x, diff.y);
                 this.addMarker(this.image2, diff.x, diff.y);
                 
-                // 检查是否全部找到
                 if (this.foundDifferences.length === this.difficulty) {
                     setTimeout(() => {
                         this.showVictory();
@@ -656,7 +1074,6 @@
                 const marker = document.createElement('div');
                 marker.className = 'difference-marker';
                 
-                // 计算相对于容器的位置
                 const rect = container.getBoundingClientRect();
                 const scaleX = rect.width / this.canvas1.width;
                 const scaleY = rect.height / this.canvas1.height;
@@ -678,24 +1095,20 @@
                     return;
                 }
                 
-                // 找到第一个未找到且未显示过提示的差异
                 for (let i = 0; i < this.differences.length; i++) {
                     const diff = this.differences[i];
                     if (!diff.found && !diff.hintShown) {
                         diff.hintShown = true;
                         this.hintsUsed++;
                         
-                        // 在两张图片上显示提示标记
                         this.addHintMarker(this.image1, diff.x, diff.y);
                         this.addHintMarker(this.image2, diff.x, diff.y);
                         
-                        // 3秒后移除提示标记
                         setTimeout(() => {
                             const hintMarkers = document.querySelectorAll('.hint-marker');
                             hintMarkers.forEach(marker => marker.remove());
                         }, 3000);
                         
-                        // 如果用完了所有提示
                         if (this.hintsUsed >= this.maxHints) {
                             this.hintBtn.disabled = true;
                         }
@@ -724,7 +1137,6 @@
             }
         }
         
-        // 初始化游戏
         document.addEventListener('DOMContentLoaded', () => {
             new FindDifferenceGame();
         });
